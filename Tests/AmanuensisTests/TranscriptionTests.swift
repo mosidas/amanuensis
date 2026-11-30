@@ -1015,6 +1015,11 @@ private func line(_ start: TimeInterval, _ end: TimeInterval, _ text: String) ->
     ], "中点が範囲の両端ちょうどの語は入り、外の語は入らない")
 }
 
+@Test(arguments: [(22.6, 9.70), (75.8, 12.85), (1000.1, 76.08)])
+func whisperTimeoutLeavesTenTimesMeasuredColdTime(audio: TimeInterval, measured: Double) {
+  #expect(whisperTimeout(duration: audio) >= .seconds(10 * measured))
+}
+
 /// 引数を `whisper-args` に書き、`-f` の次の WAVE が無ければ 9 で終わる偽の whisper-cli の前置き。
 /// `$out` は whisper-cli が JSON を書くパス(`-f` の次の引数に `.json` を付けたもの)。
 private let whisperPrelude = #"""
