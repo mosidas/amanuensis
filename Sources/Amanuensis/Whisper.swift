@@ -154,3 +154,10 @@ func replacing(
   }
   return tokens + lines[next...].flatMap(\.tokens)
 }
+
+// 実測: M2・同梱の whisper-cli v1.9.5・ggml-large-v3-turbo-q8_0 で、Metal のキャッシュを空にした 1 回目は
+// 22.6 秒の録音で 9.70 秒、1000.1 秒の録音で 76.08 秒。上限は冷えた実測の 10 倍以上。
+// shortcut: 100 秒 + 録音の 0.7 倍, 時間切れの報告か、別の端末の実測が上限の 1/10 を超えたら決め直す
+func whisperTimeout(duration: TimeInterval) -> Duration {
+  .seconds(100) + .seconds(duration * 0.7)
+}

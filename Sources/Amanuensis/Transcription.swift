@@ -74,8 +74,7 @@ func transcribe(meeting: URL, installation: SpeechInstallation, separateSpeakers
   // 実測: M2 で asr の RTFx 30〜95、diarize の RTFx 121〜209。120 秒は初回のモデル読み込みの見込み
   // (runBundledSelfCheck と同じ)、録音の 0.5 倍はその 60 倍以上の余裕。
   // shortcut: 120 秒 + 録音の 0.5 倍, Metal の無い環境で時間切れの報告があれば実測から決め直す
-  // shortcut: Whisper も 120 秒 + 録音の 0.5 倍(試作: 75 秒の録音を冷えた 1 回目 19.6 秒、2 回目以降 6 秒前後), Whisper の初回の読み込みを含む実測で決め直す
-  // shortcut: 幻聴の起こし直しの Haas も同じ上限を別に持つ(最悪の合計は 2 倍), 合計の待ちが長すぎる報告があれば残り時間を渡す
+  // shortcut: 幻聴の起こし直しの Haas もこの上限を別に持つ(最悪の合計は whisperTimeout とこの上限の和、話者を分けるときは diarize のこの上限も足す), 合計の待ちが長すぎる報告があれば残り時間を渡す
   let timeout: Duration = .seconds(120) + .seconds(duration * 0.5)
   var tokens: [RecognizedToken] = []
   var replacedHallucinations = 0
@@ -207,7 +206,7 @@ private func recognize(
           "-m", installation.whisperModelFile.path, "-l", "ja", "-mc", "0", "-ojf", "-f",
           whole.path,
         ],
-        timeout: timeout)
+        timeout: whisperTimeout(duration: duration))
     } catch {
       throw RecognitionFailure(error, label: "whisper")
     }
