@@ -4,6 +4,7 @@ set -eu
 if [ -d "$(xcode-select -p)/Platforms" ]; then
   exec swift test "$@"
 fi
+. "$(dirname "$0")/clt-sdk.sh"
 D=/Library/Developer/CommandLineTools/Library/Developer
 exec swift test \
   -Xswiftc -F -Xswiftc "$D/Frameworks" \

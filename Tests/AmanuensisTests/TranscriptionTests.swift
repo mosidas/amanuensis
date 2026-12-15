@@ -140,21 +140,24 @@ private let chunks = [
 
 private let secondChunkLine = #"{"file":"/tmp/t/chunk-0002.wav","tokens":[]}"#
 
-@Test(
-  arguments: [
-    #"{"file":"/tmp/t/other.wav","tokens":[]}"#,
-    #"{"file":"/tmp/t/chunk-0001.wav"}"#,
-    "not json",
-    #"{"file":"/tmp/t/chunk-0001.wav","tokens":[{"start":1e300,"end":1e300,"text":"あ"}]}"#,
-    #"{"file":"/tmp/t/chunk-0001.wav","tokens":[{"start":-5,"end":0.2,"text":"あ"}]}"#,
-    #"{"file":"/tmp/t/chunk-0001.wav","tokens":[{"start":2.0,"end":1.0,"text":"あ"}]}"#,
-    #"{"file":"/tmp/t/chunk-0001.wav","tokens":[{"start":0,"end":0.2,"text":""},{"start":1e300,"end":1e300,"text":"あ"}]}"#,
-  ].map { $0 + "\n" + secondChunkLine } + [
-    "",
-    secondChunkLine,
-    #"{"file":"/tmp/t/chunk-0001.wav","tokens":[]}"# + "\n" + secondChunkLine + "\n"
-      + secondChunkLine,
-  ])
+private let unexpectedFirstLines: [String] = [
+  #"{"file":"/tmp/t/other.wav","tokens":[]}"#,
+  #"{"file":"/tmp/t/chunk-0001.wav"}"#,
+  "not json",
+  #"{"file":"/tmp/t/chunk-0001.wav","tokens":[{"start":1e300,"end":1e300,"text":"あ"}]}"#,
+  #"{"file":"/tmp/t/chunk-0001.wav","tokens":[{"start":-5,"end":0.2,"text":"あ"}]}"#,
+  #"{"file":"/tmp/t/chunk-0001.wav","tokens":[{"start":2.0,"end":1.0,"text":"あ"}]}"#,
+  #"{"file":"/tmp/t/chunk-0001.wav","tokens":[{"start":0,"end":0.2,"text":""},{"start":1e300,"end":1e300,"text":"あ"}]}"#,
+].map { $0 + "\n" + secondChunkLine }
+
+private let unexpectedLineCounts: [String] = [
+  "",
+  secondChunkLine,
+  #"{"file":"/tmp/t/chunk-0001.wav","tokens":[]}"# + "\n" + secondChunkLine + "\n"
+    + secondChunkLine,
+]
+
+@Test(arguments: unexpectedFirstLines + unexpectedLineCounts)
 func recognizedTokensRejectUnexpectedOutput(line: String) {
   #expect(throws: (any Error).self) { try recognizedTokens(Data(line.utf8), chunks: chunks) }
 }
