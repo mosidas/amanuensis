@@ -176,6 +176,7 @@ final class MenuBar: NSObject {
     case .settings:
       item.action = #selector(openSettings(_:))
       item.keyEquivalent = ","
+    case .update: item.action = #selector(checkForUpdates(_:))
     case .quit:
       item.action = #selector(NSApplication.terminate(_:))
       item.keyEquivalent = "q"
@@ -185,7 +186,7 @@ final class MenuBar: NSObject {
     case nil: break
     }
     item.target = action == .quit ? NSApp : self
-    item.isEnabled = action != nil
+    item.isEnabled = action != nil && (action != .update || appUpdate.isAvailable)
     return item
   }
 
@@ -220,5 +221,9 @@ final class MenuBar: NSObject {
 
   @objc private func openSettings(_ sender: NSMenuItem) {
     showSettings()
+  }
+
+  @objc private func checkForUpdates(_ sender: NSMenuItem) {
+    appUpdate.check()
   }
 }
