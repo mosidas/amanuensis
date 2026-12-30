@@ -7,6 +7,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # 公開から 7 日たった版だけを取り込む。悪意のある版が公開された直後に、無人でリリースまで進むのを避けるため
+    cooldown:
+      default-days: 7
     groups:
       # codeql-action の init と analyze は同じ版でないと analyze が失敗する。依存の名前は github/codeql-action/init のようにサブパスを含むので、pattern の末尾に * を付けて両方を 1 つの PR にまとめる
       codeql-action:
@@ -16,3 +19,5 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
