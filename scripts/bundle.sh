@@ -1,5 +1,5 @@
 #!/bin/sh
-# release ビルドを dist/Amanuensis.app にまとめ、アドホック署名する。
+# release ビルドを dist/Amanuensis.app にまとめ、scripts/sign.sh で署名する。
 # 第 1 引数でバージョン(`v1.2.3` か `1.2.3`)を受け取る。省略時は 0.0.0。
 set -eu
 cd "$(dirname "$0")/.."
@@ -22,15 +22,20 @@ swift build -c release
 scripts/build-whisper.sh
 app=dist/Amanuensis.app
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS"
-cp "$(swift build -c release --show-bin-path)/Amanuensis" "$app/Contents/MacOS/Amanuensis"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks"
+bin=$(swift build -c release --show-bin-path)
+cp "$bin/Amanuensis" "$app/Contents/MacOS/Amanuensis"
+# ditto は framework の中のシンボリックリンクを保つ。XPCServices はサンドボックスのアプリだけが使うので外す。
+ditto "$bin/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
+rm -rf "$app/Contents/Frameworks/Sparkle.framework/XPCServices" "$app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices"
 cp .build/whisper-cpp/whisper-cli "$app/Contents/MacOS/whisper-cli"
 # 動作確認用の音声と原稿(Resources/SelfCheck/sample.{wav,txt})をアプリに同梱する。
 mkdir -p "$app/Contents/Resources"
 cp -R Resources/SelfCheck "$app/Contents/Resources/SelfCheck"
 cp Resources/MenuBarIcon.pdf "$app/Contents/Resources/MenuBarIcon.pdf"
 cp Resources/MenuBarIconRecording.tiff "$app/Contents/Resources/MenuBarIconRecording.tiff"
-# whisper.cpp(MIT)の著作権表示を配布物に入れる。
+# whisper.cpp と Sparkle(どちらも MIT)の著作権表示を配布物に入れる。
+cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE"
 cp .build/whisper-cpp/LICENSE "$app/Contents/Resources/whisper.cpp-LICENSE"
 
 # Resources/AppIcon.png(1024 px)から 10 サイズの iconset を作り、AppIcon.icns に固める。
@@ -68,6 +73,12 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <true/>
   <key>LSMinimumSystemVersion</key>
   <string>15.0</string>
+  <key>SUFeedURL</key>
+  <string>https://github.com/mosidas/amanuensis/releases/latest/download/appcast.xml</string>
+  <key>SUPublicEDKey</key>
+  <string>fE7qdng31zfv75IC2Bcfy8/oIsS0inoaqtegkIkjIQg=</string>
+  <key>SUEnableAutomaticChecks</key>
+  <true/>
   <key>NSAudioCaptureUsageDescription</key>
   <string>会議の相手の声を録音するために使います。</string>
   <key>NSMicrophoneUsageDescription</key>
@@ -77,5 +88,4 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --sign - "$app/Contents/MacOS/whisper-cli"
-codesign --force --sign - "$app"
+scripts/sign.sh "$app"

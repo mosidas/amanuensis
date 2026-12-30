@@ -79,7 +79,7 @@ extension Permission {
 /// メニューバーのメニューとアイコン。録音の状態と会議の検知を止めている権限から一意に決まる。
 enum MenuContent {
   enum Action: Equatable {
-    case start, stop, discard, recordings, settings, quit
+    case start, stop, discard, recordings, settings, update, quit
     /// システム設定のこの権限の画面を開く。
     case systemSettings(Permission)
   }
@@ -116,7 +116,8 @@ enum MenuContent {
         []
       }
     return head + detection + [
-      .item("録音の一覧…", .recordings), .item("設定…", .settings), .separator,
+      .item("録音の一覧…", .recordings), .item("設定…", .settings),
+      .item("アップデートを確認…", .update), .separator,
       .item("amanuensis を終了", .quit),
     ]
   }

@@ -184,42 +184,45 @@ private struct MenuRow {
 @Test @MainActor func menuMatchesTable() async throws {
   let recordings = MenuContent.Entry.item("録音の一覧…", .recordings)
   let settings = MenuContent.Entry.item("設定…", .settings)
+  let update = MenuContent.Entry.item("アップデートを確認…", .update)
   let quit = MenuContent.Entry.item("amanuensis を終了", .quit)
   let rows = [
     MenuRow(
       name: "idle", state: .idle,
-      entries: [.item("録音を開始", .start), recordings, settings, .separator, quit]),
+      entries: [.item("録音を開始", .start), recordings, settings, update, .separator, quit]),
     MenuRow(
       name: "starting", state: .starting,
-      entries: [.item("録音を準備しています…", nil), recordings, settings, .separator, quit]),
+      entries: [.item("録音を準備しています…", nil), recordings, settings, update, .separator, quit]),
     MenuRow(
       name: "recording-12s", state: nil, elapsed: 12,
       entries: [
         .item("録音中 0:00:12", nil), .item("停止", .stop), .item("破棄…", .discard), recordings, settings,
+        update,
         .separator, quit,
       ]),
     MenuRow(
       name: "recording-3725s", state: nil, elapsed: 3_725.9,
       entries: [
         .item("録音中 1:02:05", nil), .item("停止", .stop), .item("破棄…", .discard), recordings, settings,
+        update,
         .separator, quit,
       ]),
     MenuRow(
       name: "finishing", state: .finishing,
-      entries: [.item("録音を保存しています…", nil), recordings, settings, .separator, quit]),
+      entries: [.item("録音を保存しています…", nil), recordings, settings, update, .separator, quit]),
     MenuRow(
       name: "idle-blocked-microphone", state: .idle, blockedBy: [.microphone],
       entries: [
         .item("録音を開始", .start), .separator, .item("会議の検知を停止しています", nil),
         .item("マイクの使用が許可されていません", nil), .item("システム設定を開く", .systemSettings(.microphone)),
-        .separator, recordings, settings, .separator, quit,
+        .separator, recordings, settings, update, .separator, quit,
       ]),
     MenuRow(
       name: "idle-blocked-system-audio", state: .idle, blockedBy: [.systemAudio],
       entries: [
         .item("録音を開始", .start), .separator, .item("会議の検知を停止しています", nil),
         .item("システム音声の録音が許可されていません", nil),
-        .item("システム設定を開く", .systemSettings(.systemAudio)), .separator, recordings, settings,
+        .item("システム設定を開く", .systemSettings(.systemAudio)), .separator, recordings, settings, update,
         .separator,
         quit,
       ]),
@@ -229,7 +232,7 @@ private struct MenuRow {
       entries: [
         .item("録音中 0:00:12", nil), .item("停止", .stop), .item("破棄…", .discard), .separator,
         .item("会議の検知を停止しています", nil), .item("マイクとシステム音声の録音が許可されていません", nil),
-        .item("システム設定を開く", .systemSettings(.microphone)), .separator, recordings, settings,
+        .item("システム設定を開く", .systemSettings(.microphone)), .separator, recordings, settings, update,
         .separator,
         quit,
       ]),

@@ -25,6 +25,8 @@ app.delegate = appDelegate
 
 // トップレベルで保持する。解放されるとメニューバーのアイコンが消える。
 let menuBar = MenuBar()
+// 起動のときに作り、自動の確認を始める。
+_ = appUpdate
 meetingWatcher.start()
 
 app.run()

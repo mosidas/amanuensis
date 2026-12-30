@@ -18,8 +18,10 @@ Web 会議を検知して録音し、録音の後に日本語の文字起こし�
 
 1. [Releases](https://github.com/mosidas/amanuensis/releases) から `Amanuensis-<バージョン>.zip` をダウンロードして展開する。
 2. `Amanuensis.app` を `/Applications` へ移す。
-3. 配布物はアドホック署名だけで公証していないため、初回の起動は Gatekeeper に止められる。ターミナルで `xattr -dr com.apple.quarantine /Applications/Amanuensis.app` を実行し、隔離属性を外す。
+3. 配布物は公証していないため、初回の起動は Gatekeeper に止められる。ターミナルで `xattr -dr com.apple.quarantine /Applications/Amanuensis.app` を実行し、隔離属性を外す。
 4. `Amanuensis.app` を開く。Dock には出ず、メニューバーにアイコンが出る。
+
+新しい版が出ると、更新の画面が表示される。すぐに確かめるときは、メニューから「アップデートを確認…」を選ぶ。録音中と文字起こし中は、終わるのを待ってから再起動する。
 
 ### ソースからビルドする
 
@@ -34,8 +36,6 @@ Web 会議を検知して録音し、録音の後に日本語の文字起こし�
 3. 会議アプリがマイクを使い始めると録音が始まる。対象は Zoom・Microsoft Teams・Google Chrome(Google Meet)・Slack(ハドル)である。メニューの「録音を開始」で手動でも始められる。
 4. 初めての録音では、マイク・システムオーディオ録音・書類フォルダー・通知の許可を求められる。許可する。録音と会議の検知にはマイクとシステムオーディオ録音の許可が必要になる。後からシステム設定 > プライバシーとセキュリティ > 画面収録とシステムオーディオ録音 > システムオーディオ録音のみで許可したときは amanuensis を開き直す。
 5. 会議が終わってマイクが使われなくなると録音が止まる。続けて文字起こしが始まる。「録音を開始」で始めた録音はメニューの「停止」で止める。
-
-配布物はアドホック署名だけなので、アプリを更新した後は権限を許可し直すことがある。
 
 amanuensis は録音を `~/Documents/amanuensis/<yyyy-MM-dd_HHmmss>/recording.caf` に保存する。文字起こしは同じフォルダーの `transcript.md` に書き出す。保存先は設定の「変更…」で変えられる。音声の形式は CAF(LPCM 16 bit・48 kHz・2 チャンネル)である。左のチャンネルにマイク、右のチャンネルにシステム音声を録る。
 
@@ -70,7 +70,7 @@ scripts/test.sh
 
 ## ライセンス
 
-amanuensis のライセンスは [MIT License](LICENSE) である。アプリは whisper.cpp v1.9.5 の whisper-cli(MIT License)を同梱する。著作権表示は Amanuensis.app/Contents/Resources/whisper.cpp-LICENSE にある。アプリが取得するファイルの取得元・容量・ライセンスは次のとおりである。
+amanuensis のライセンスは [MIT License](LICENSE) である。アプリは whisper.cpp v1.9.5 の whisper-cli(MIT License)と [Sparkle](https://github.com/sparkle-project/Sparkle)(MIT License)を同梱する。著作権表示は Amanuensis.app/Contents/Resources の whisper.cpp-LICENSE と Sparkle-LICENSE にある。アプリが取得するファイルの取得元・容量・ライセンスは次のとおりである。
 
 | ファイル | 取得元 | 容量 | ライセンス |
 | :-- | :-- | :-- | :-- |

@@ -10,8 +10,13 @@ permissions:
 
 jobs:
   build-macos:
-    # ランナーのアーキテクチャ(Apple Silicon)向けにビルドする。アドホック署名のみで公証していない。
+    # ランナーのアーキテクチャ(Apple Silicon)向けにビルドする。自己署名の証明書で署名し、公証はしていない。
     runs-on: macos-latest
+    # 署名の鍵は、v* のタグの実行だけが読める environment に置く。
+    environment: release
+    env:
+      # 証明書「mosidas app signing」。変えると、利用者が与えた権限(アクセシビリティなど)が更新で外れる。
+      SIGNING_CERT_SHA1: d76bbf5cdec98f760f086ee25c066da976c280a4
     permissions:
       contents: write
     # 4 リポジトリ(launchpad-lite・rename・nullops・lazy-finder)の既存 run の実測 1〜4 分の約 5 倍。
@@ -40,10 +45,28 @@ jobs:
       - name: Build application
         run: scripts/bundle.sh "$GITHUB_REF_NAME"
 
+      # 依存のコードを実行する step がすべて終わってから、署名の鍵を読み込む。
+      - name: Sign app
+        env:
+          SIGNING_P12: ${{ secrets.SIGNING_P12 }}
+          SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: |
+          SIGN_KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          password=$(uuidgen)
+          security create-keychain -p "$password" "$SIGN_KEYCHAIN"
+          security unlock-keychain -p "$password" "$SIGN_KEYCHAIN"
+          printf '%s' "$SIGNING_P12" | base64 -D > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$SIGN_KEYCHAIN" -P "$SIGNING_P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/signing.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$SIGN_KEYCHAIN" > /dev/null
+          SIGN_IDENTITY="$SIGNING_CERT_SHA1" SIGN_KEYCHAIN="$SIGN_KEYCHAIN" scripts/sign.sh dist/Amanuensis.app
+          security delete-keychain "$SIGN_KEYCHAIN"
+
       - name: Verify app
         shell: bash
         run: |
           codesign --verify --strict --deep dist/Amanuensis.app || { echo "::error title=成果物の検証::署名の検証に失敗した"; exit 1; }
+          grep -qF "certificate leaf = H\"$SIGNING_CERT_SHA1\"" <<< "$(codesign --display --requirements - dist/Amanuensis.app 2>&1)" || { echo "::error title=成果物の検証::署名の証明書が決まったものでない"; exit 1; }
           dist/Amanuensis.app/Contents/MacOS/whisper-cli --help > /dev/null || { echo "::error title=成果物の検証::同梱の whisper-cli を起動できない"; exit 1; }
           actual="$(plutil -extract CFBundleShortVersionString raw dist/Amanuensis.app/Contents/Info.plist)"
           if [[ "$actual" != "${GITHUB_REF_NAME#v}" ]]; then
@@ -54,11 +77,25 @@ jobs:
       - name: Create zip
         run: ditto -c -k --keepParent dist/Amanuensis.app "dist/Amanuensis-$GITHUB_REF_NAME.zip"
 
+      # アプリ内の更新(Sparkle)が読む、版と署名の一覧。
+      - name: Create appcast
+        env:
+          SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
+        run: |
+          mkdir "$RUNNER_TEMP/appcast"
+          cp "dist/Amanuensis-$GITHUB_REF_NAME.zip" "$RUNNER_TEMP/appcast/"
+          printf '%s' "$SPARKLE_ED_KEY" | .build/artifacts/sparkle/Sparkle/bin/generate_appcast --ed-key-file - \
+            --download-url-prefix "https://github.com/mosidas/amanuensis/releases/download/$GITHUB_REF_NAME/" \
+            --link "https://github.com/mosidas/amanuensis/releases/tag/$GITHUB_REF_NAME" \
+            -o dist/appcast.xml "$RUNNER_TEMP/appcast"
+          grep -q 'sparkle:edSignature=' dist/appcast.xml || { echo "::error title=成果物の検証::appcast.xml に署名が無い"; exit 1; }
+
       - name: Create Release
         uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           files: |
             dist/Amanuensis-${{ github.ref_name }}.zip
+            dist/appcast.xml
           fail_on_unmatched_files: true
           draft: false
           prerelease: false
