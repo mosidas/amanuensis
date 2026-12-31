@@ -55,6 +55,8 @@ jobs:
           password=$(uuidgen)
           security create-keychain -p "$password" "$SIGN_KEYCHAIN"
           security unlock-keychain -p "$password" "$SIGN_KEYCHAIN"
+          # codesign は、検索の一覧に無いキーチェーンの証明書を見つけない(macOS 26)。
+          security list-keychains -d user -s "$SIGN_KEYCHAIN" "$HOME/Library/Keychains/login.keychain-db"
           printf '%s' "$SIGNING_P12" | base64 -D > "$RUNNER_TEMP/signing.p12"
           security import "$RUNNER_TEMP/signing.p12" -k "$SIGN_KEYCHAIN" -P "$SIGNING_P12_PASSWORD" -T /usr/bin/codesign
           rm "$RUNNER_TEMP/signing.p12"
